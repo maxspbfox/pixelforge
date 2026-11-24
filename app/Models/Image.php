@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Quality;
+use App\Enums\Size;
+use App\Enums\Status;
+use Database\Factories\ImageFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class Image extends Model
+{
+    /** @use HasFactory<ImageFactory> */
+    use HasFactory;
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => Status::class,
+            'size' => Size::class,
+            'quality' => Quality::class,
+            'reference_images' => 'array',
+            'metadata' => 'array',
+            'usage' => 'array',
+            'rates' => 'array',
+            'error' => 'array',
+            'image_url_expires_at' => 'datetime',
+            'created_at' => 'datetime',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
+    }
+
+    protected $attributes = [
+        'status' => Status::PENDING->value,
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
