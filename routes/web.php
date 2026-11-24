@@ -19,6 +19,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('images/create', [ImageController::class, 'create'])->name('images.create');
+    Route::post('images', [ImageController::class, 'store'])->name('images.store');
     Route::delete('/logout', [SessionController::class, 'destroy'])->name('session.destroy');
 });
 

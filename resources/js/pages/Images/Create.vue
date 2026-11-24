@@ -24,9 +24,8 @@
 
             <FormSelect
                 v-model="form.size"
-                @focus="form.clearErrors()"
+                @focus="form.clearErrors('size')"
             >
-                <option value="">Choose...</option>
                 <option
                     v-for="size in sizes"
                     :value="size">
@@ -46,9 +45,8 @@
 
             <FormSelect
                 v-model="form.quality"
-                @focus="form.clearErrors()"
+                @focus="form.clearErrors('quality')"
             >
-                <option value="">Choose...</option>
                 <option
                     v-for="quality in qualities"
                     :value="quality">
@@ -60,6 +58,25 @@
                 {{ form.errors.quality }}
             </FormError>
         </div>
+
+        <div class="flex items-center gap-2">
+            <input type="url"
+                   class="block w-full border bg-white border-gray-200 px-3 py-2 text-sm/6 focus-visible:outline-2  focus-visible:outline-sky-500"
+                   v-model="newImage"
+            >
+            <button type="button" @click="addImage">Add</button>
+        </div>
+
+        <ul v-if="form.reference_images.length > 0">
+            <li v-for="(image, index) in form.reference_images">
+                <span>{{ image }}</span> <button type="button" @click="deleteImage(index)">Delete</button>
+
+                <FormError v-if="form.errors[`reference_images.${index}`]">
+                    {{ form.errors[`reference_images.${index}`] }}
+                </FormError>
+            </li>
+
+        </ul>
 
         <div class="flex justify-end">
             <FormButton
@@ -81,8 +98,10 @@ import FormTextarea from "@/shared/FormTextarea.vue";
 import FormError from "@/shared/FormError.vue";
 import FormSelect from "@/shared/FormSelect.vue";
 import FormButton from "@/shared/FormButton.vue";
+import {MEDIUM} from "@/constants/qualities.js";
 
 import {useForm} from "@inertiajs/vue3";
+import {SQUARE} from "@/constants/sizes.js";
 export default {
     props: {
         sizes: Array,
@@ -92,15 +111,26 @@ export default {
     layout: Layout,
     data() {
         return {
+            newImage: '',
             form: useForm({
                 prompt: '',
-                size: '',
-                quality: '',
-                reference_images: '',
+                size: SQUARE,
+                quality: MEDIUM,
+                reference_images: [],
             })
         }
     },
     methods: {
+        addImage() {
+            if (this.newImage) {
+                this.form.reference_images.push(this.newImage);
+                this.newImage = '';
+            }
+        },
+        deleteImage(index) {
+            this.form.clearErrors();
+            this.form.reference_images.splice(index, 1);
+        },
         submit() {
             this.form.post(this.route('images.store'), {
                 preserveScroll: true,
