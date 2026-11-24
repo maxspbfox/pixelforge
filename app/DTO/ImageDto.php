@@ -12,7 +12,7 @@ final readonly class ImageDto
         public string $size = Size::SQUARE->value,
         public string $quality = Quality::MEDIUM->value,
         public array $referenceImages = [],
-        public ?object $metadata = null,
+        public array $metadata = [],
     ) {}
 
     public function data(): array
@@ -22,7 +22,7 @@ final readonly class ImageDto
             'size' => $this->size,
             'quality' => $this->quality,
             'reference_images' => $this->referenceImages,
-            'metadata' => $this->metadata,
+            'metadata' => (object) $this->metadata,
         ];
     }
 }
