@@ -93,7 +93,7 @@ class APIService
 
                 throw new RetryableAPIException(
                     message: $message,
-                    retryAfter: $retryAfter ? (int)$retryAfter : null,
+                    retryAfter: $retryAfter ? (int) $retryAfter : null,
                     apiCode: $code,
                 );
             }
@@ -118,6 +118,6 @@ class APIService
 
     protected function url($path): string
     {
-        return config('pixelforge.url') . '/' . $path;
+        return config('pixelforge.url').'/'.$path;
     }
 }
