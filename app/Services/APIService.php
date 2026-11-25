@@ -11,7 +11,6 @@ use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 class APIService
 {
@@ -20,21 +19,18 @@ class APIService
      *
      * @throws ConnectionException
      */
-    public function image(ImageDto $imageDto): mixed
+    public function image(ImageDto $imageDto, string $idempotencyKey): mixed
     {
-        $idempotencyKey = Str::uuid()->toString();
-
         $response = Http::withToken(config('pixelforge.api_key'))
             ->asJson()
             ->withHeaders([
                 'Idempotency-Key' => $idempotencyKey,
             ])
-            ->post($this->url('generations'), [...$imageDto->data()])
-            ->json();
+            ->post($this->url('generations'), [...$imageDto->data()]);
 
         $this->handleError($response);
 
-        return $response;
+        return $response->json();
     }
 
     /**
@@ -46,12 +42,11 @@ class APIService
     {
         $response = Http::withToken($this->apiKey())
             ->asJson()
-            ->get($this->url("generations/{$id}"))
-            ->json();
+            ->get($this->url("generations/{$id}"));
 
         $this->handleError($response);
 
-        return $response;
+        return $response->json();
     }
 
     /**
@@ -65,23 +60,21 @@ class APIService
 
         $response = Http::withToken($this->apiKey())
             ->asJson()
-            ->get($this->url("generations?{$queryString}"))
-            ->json();
+            ->get($this->url("generations?{$queryString}"));
 
         $this->handleError($response);
 
-        return $response;
+        return $response->json();
     }
 
     public function price()
     {
         $response = Http::asJson()
-            ->get($this->url('pricing'))
-            ->json();
+            ->get($this->url('pricing'));
 
         $this->handleError($response);
 
-        return $response;
+        return $response->json();
     }
 
     /**
@@ -89,16 +82,24 @@ class APIService
      */
     protected function handleError($response): void
     {
-        if ($response['error'] ?? false) {
-            $message = $response['error']['message'];
-            $code = $response['error']['code'];
+        $json = $response->json();
+
+        if ($json['error'] ?? false) {
+            $message = $json['error']['message'];
+            $code = $json['error']['code'];
 
             if (in_array($code, $this->enumValues(ErrorCode::retryableCodes()), true)) {
-                throw new RetryableAPIException($message);
+                $retryAfter = $response->header('retry-after');
+
+                throw new RetryableAPIException(
+                    message: $message,
+                    retryAfter: $retryAfter ? (int)$retryAfter : null,
+                    apiCode: $code,
+                );
             }
 
             if (in_array($code, $this->enumValues(ErrorCode::nonRetryableCodes()), true)) {
-                throw new NonRetryableApiException($message);
+                throw new NonRetryableApiException(message: $message, apiCode: $code);
             }
 
             throw new Exception($message);
@@ -117,6 +118,6 @@ class APIService
 
     protected function url($path): string
     {
-        return config('pixelforge.url').'/'.$path;
+        return config('pixelforge.url') . '/' . $path;
     }
 }
