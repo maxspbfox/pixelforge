@@ -4,8 +4,12 @@ namespace App\Services;
 
 use App\DTO\ImageDto;
 use App\DTO\PaginationDto;
+use App\Enums\ErrorCode;
+use App\Exceptions\NonRetryableApiException;
+use App\Exceptions\RetryableAPIException;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -85,9 +89,25 @@ class APIService
      */
     protected function handleError($response): void
     {
-        if ($response['error']['message'] ?? false) {
-            throw new Exception($response['error']['message']);
+        if ($response['error'] ?? false) {
+            $message = $response['error']['message'];
+            $code = $response['error']['code'];
+
+            if (in_array($code, $this->enumValues(ErrorCode::retryableCodes()), true)) {
+                throw new RetryableAPIException($message);
+            }
+
+            if (in_array($code, $this->enumValues(ErrorCode::nonRetryableCodes()), true)) {
+                throw new NonRetryableApiException($message);
+            }
+
+            throw new Exception($message);
         }
+    }
+
+    protected function enumValues(array $arr): array
+    {
+        return Arr::pluck($arr, 'value');
     }
 
     protected function apiKey(): string
