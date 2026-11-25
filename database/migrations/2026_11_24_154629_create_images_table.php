@@ -30,6 +30,13 @@ return new class extends Migration
             $table->json('usage')->nullable();
             $table->json('rates')->nullable();
             $table->json('error')->nullable();
+            $table->string('error_message')->nullable();
+            $table->string('error_code')->nullable();
+
+            $table->unsignedBigInteger('estimated_min_price_nano')->nullable();
+            $table->unsignedBigInteger('estimated_max_price_nano')->nullable();
+            $table->unsignedBigInteger('price_nano')->nullable();
+            $table->unsignedBigInteger('user_price_nano')->nullable();
 
             $table->timestamp('image_url_expires_at')->nullable();
             $table->timestamp('started_at')->nullable();
