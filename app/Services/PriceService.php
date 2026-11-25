@@ -11,38 +11,61 @@ class PriceService
     public const string MIN = 'min';
 
     public function __construct(
-        protected array $priceMapping,
+        protected array    $priceMapping,
         protected ImageDto $imageDto,
-    ) {}
-
-    public function estimatePrices(): array
+    )
     {
-        $minPriceInNanoDollars = $this->inputTextPrice(self::MIN) + $this->inputImagePrice() + $this->outputPrice() + $this->reasoningPrice(self::MIN);
-        $maxPriceInNanoDollars = $this->inputTextPrice() + $this->inputImagePrice() + $this->outputPrice() + $this->reasoningPrice();
+    }
+
+    public function estimatePricesNano(): array
+    {
+        $minPriceInNano = $this->inputTextPrice(self::MIN)
+            + $this->inputImagePrice()
+            + $this->outputPrice()
+            + $this->reasoningPrice(self::MIN);
+
+        $maxPriceInNano = $this->inputTextPrice()
+            + $this->inputImagePrice()
+            + $this->outputPrice()
+            + $this->reasoningPrice();
 
         return [
-            'min_price' => $minPriceInNanoDollars / 1000000000,
-            'max_price' => $maxPriceInNanoDollars / 1000000000,
+            'min_price' => $this->applyMarkup($minPriceInNano, self::MIN),
+            'max_price' => $this->applyMarkup($maxPriceInNano),
         ];
     }
 
-    public function inputTextTokens(string $border = self::MAX): float|int
+    public function applyMarkup(int $providerCostNano, string $border = self::MAX): int
+    {
+        $result = $providerCostNano * (100 + (int) config('pixelforge.markup_percentage'));
+
+        return $border === self::MAX
+            ? intdiv($result + 99, 100)
+            : intdiv($result, 100);
+    }
+
+    public function estimatePrices(): array
+    {
+        return array_map(fn (int $price)  => $price / 1000000000, $this->estimatePricesNano());
+    }
+
+    public function inputTextTokens(string $border = self::MAX): int
     {
         $tokenPrices = $this->priceMapping['tokens'];
 
-        $textTokenVariance = (int) round($tokenPrices['text_token_variance'] * 100);
+        $textTokenVariance = (int)round($tokenPrices['text_token_variance'] * 100);
 
-        $tokens = (int) ceil(mb_strlen($this->imageDto->prompt) / $tokenPrices['characters_per_text_token']);
+        $tokens = (int)ceil(mb_strlen($this->imageDto->prompt) / $tokenPrices['characters_per_text_token']);
 
         return $border === self::MAX ?
-            (int) ceil($tokens * (100 + $textTokenVariance) / 100)
+            (int)ceil($tokens * (100 + $textTokenVariance) / 100)
             :
-            (int) floor($tokens * (100 - $textTokenVariance) / 100);
+            (int)floor($tokens * (100 - $textTokenVariance) / 100);
     }
 
-    public function inputTextPrice(string $border = self::MAX): float|int
+    public function inputTextPrice(string $border = self::MAX): int
     {
-        return $this->inputTextTokens($border) * $this->pricePerTokenInNanoDollars($this->priceMapping['rates']['input_text_tokens']);
+        return $this->inputTextTokens($border) * $this->pricePerTokenInNano($this->priceMapping['rates']['input_text_tokens']);
     }
 
     public function inputImageTokens(): int
@@ -54,31 +77,31 @@ class PriceService
 
     public function inputImagePrice(): int
     {
-        return $this->inputImageTokens() * $this->pricePerTokenInNanoDollars($this->priceMapping['rates']['input_image_tokens']);
+        return $this->inputImageTokens() * $this->pricePerTokenInNano($this->priceMapping['rates']['input_image_tokens']);
     }
 
-    public function outputTokens(): float
+    public function outputTokens(): int
     {
         return $this->priceMapping['tokens']['output'][$this->imageDto->quality][$this->imageDto->size];
     }
 
-    public function outputPrice(): float
+    public function outputPrice(): int
     {
-        return $this->outputTokens() * $this->pricePerTokenInNanoDollars($this->priceMapping['rates']['output_tokens']);
+        return $this->outputTokens() * $this->pricePerTokenInNano($this->priceMapping['rates']['output_tokens']);
     }
 
-    public function reasoningTokens($border = self::MAX): float
+    public function reasoningTokens(string $border = self::MAX): int
     {
         return $this->priceMapping['tokens']['reasoning'][$this->imageDto->quality][$border];
     }
 
-    public function reasoningPrice($border = self::MAX): float
+    public function reasoningPrice(string $border = self::MAX): int
     {
-        return $this->reasoningTokens($border) * $this->pricePerTokenInNanoDollars($this->priceMapping['rates']['reasoning_tokens']);
+        return $this->reasoningTokens($border) * $this->pricePerTokenInNano($this->priceMapping['rates']['reasoning_tokens']);
     }
 
-    public function pricePerTokenInNanoDollars(float $priceInDollars): float
+    public function pricePerTokenInNano(string $priceInDollars): int
     {
-        return $priceInDollars * 1000;
+        return (int) bcmul($priceInDollars, '1000', 0);
     }
 }
