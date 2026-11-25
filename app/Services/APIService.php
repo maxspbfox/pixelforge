@@ -69,6 +69,17 @@ class APIService
         return $response;
     }
 
+    public function price()
+    {
+        $response = Http::asJson()
+            ->get($this->url('pricing'))
+            ->json();
+
+        $this->handleError($response);
+
+        return $response;
+    }
+
     /**
      * @throws Exception
      */
