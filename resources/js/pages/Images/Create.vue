@@ -1,5 +1,11 @@
 <template>
-    <h1 class="text-3xl mb-6">Generate Image</h1>
+    <Link :href="route('images.index')" class="text-blue-500 hover:underline">
+        Images
+    </Link>
+
+    <h1 class="text-3xl my-6">Create Image</h1>
+
+    {{ estimatePrices }}
 
     <form @submit.prevent="submit" class="space-y-4">
         <div>
@@ -69,7 +75,8 @@
 
         <ul v-if="form.reference_images.length > 0">
             <li v-for="(image, index) in form.reference_images">
-                <span>{{ image }}</span> <button type="button" @click="deleteImage(index)">Delete</button>
+                <span>{{ image }}</span>
+                <button type="button" @click="deleteImage(index)">Delete</button>
 
                 <FormError v-if="form.errors[`reference_images.${index}`]">
                     {{ form.errors[`reference_images.${index}`] }}
@@ -99,13 +106,16 @@ import FormError from "@/shared/FormError.vue";
 import FormSelect from "@/shared/FormSelect.vue";
 import FormButton from "@/shared/FormButton.vue";
 import {MEDIUM} from "@/constants/qualities.js";
-
-import {useForm} from "@inertiajs/vue3";
 import {SQUARE} from "@/constants/sizes.js";
+
+import {useForm, router} from "@inertiajs/vue3";
+import debounce from "lodash/debounce.js";
+
 export default {
     props: {
         sizes: Array,
         qualities: Array,
+        estimatePrices: Object,
     },
     components: {FormError, FormTextarea, FormLabel, FormSelect, FormButton},
     layout: Layout,
@@ -120,7 +130,31 @@ export default {
             })
         }
     },
+    watch: {
+        'form.prompt': debounce(function() {
+                this.getPrice();
+        }, 300),
+        'form.size': function() {
+            this.getPrice();
+        },
+        'form.quality': function() {
+            this.getPrice();
+        },
+        'form.reference_images': {
+            handler() {
+                this.getPrice();
+            },
+            deep: true,
+        },
+    },
     methods: {
+        getPrice() {
+            router.get(this.route('images.create'), {...this.form.data()}, {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['estimatePrices']
+            })
+        },
         addImage() {
             if (this.newImage) {
                 this.form.reference_images.push(this.newImage);
