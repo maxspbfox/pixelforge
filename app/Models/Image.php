@@ -43,4 +43,9 @@ class Image extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function isGenerated(): bool
+    {
+        return $this->status->value !== Status::PENDING->value || $this->pixelforge_id !== null;
+    }
 }
