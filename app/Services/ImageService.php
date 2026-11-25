@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\DTO\ImageDto;
-use App\Models\Image;
 
 class ImageService
 {

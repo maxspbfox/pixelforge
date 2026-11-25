@@ -3,13 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SignInReqest;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class SessionController extends Controller
 {
-
     public function create()
     {
         return Inertia::render('Auth/SignIn');
@@ -27,6 +25,7 @@ class SessionController extends Controller
 
         return redirect()->intended(route('images.create'));
     }
+
     public function destroy()
     {
         Auth::logout();

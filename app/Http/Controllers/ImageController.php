@@ -6,7 +6,6 @@ use App\DTO\ImageDto;
 use App\Enums\Quality;
 use App\Enums\Size;
 use App\Http\Requests\StoreImageRequest;
-use App\Models\Image;
 use App\Services\ImageService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -30,9 +29,8 @@ class ImageController extends Controller
             ->images()
             ->create([
                 ...$validated,
-                'uuid' => Str::uuid()->toString()
+                'uuid' => Str::uuid()->toString(),
             ]);
-
 
         $imageDto = new ImageDto($request->prompt, $request->size, $request->quality, $request->reference_images, ['image_id' => $imageModel->uuid]);
 
