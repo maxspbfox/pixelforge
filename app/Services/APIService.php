@@ -9,7 +9,6 @@ use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
 class APIService
@@ -26,7 +25,7 @@ class APIService
             ->withHeaders([
                 'Idempotency-Key' => $idempotencyKey,
             ])
-            ->post($this->url('generations'), [...$imageDto->data()]);
+            ->post($this->url('generations'), $imageDto->data());
 
         $this->handleError($response);
 
@@ -88,7 +87,7 @@ class APIService
             $message = $json['error']['message'];
             $code = $json['error']['code'];
 
-            if (in_array($code, $this->enumValues(ErrorCode::retryableCodes()), true)) {
+            if (in_array($code, ErrorCode::values(ErrorCode::retryableCodes()), true)) {
                 $retryAfter = $response->header('retry-after');
 
                 throw new RetryableAPIException(
@@ -98,17 +97,12 @@ class APIService
                 );
             }
 
-            if (in_array($code, $this->enumValues(ErrorCode::nonRetryableCodes()), true)) {
+            if (in_array($code, ErrorCode::values(ErrorCode::nonRetryableCodes()), true)) {
                 throw new NonRetryableApiException(message: $message, apiCode: $code);
             }
 
             throw new Exception($message);
         }
-    }
-
-    protected function enumValues(array $arr): array
-    {
-        return Arr::pluck($arr, 'value');
     }
 
     protected function apiKey(): string

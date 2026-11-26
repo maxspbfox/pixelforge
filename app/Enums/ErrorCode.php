@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Traits\EnumValues;
+
 enum ErrorCode: string
 {
+    use EnumValues;
+
     case INVALID_API_KEY = 'invalid_api_key';
     case VALIDATION_FAILED = 'validation_failed';
     case CONTENT_POLICY_VIOLATION = 'content_policy_violation';
@@ -20,7 +24,6 @@ enum ErrorCode: string
         return [
             self::RATE_LIMIT_EXCEEDED,
             self::CONCURRENCY_LIMIT_EXCEEDED,
-            self::DAILY_LIMIT_EXCEEDED,
             self::OVERLOADED,
         ];
     }
