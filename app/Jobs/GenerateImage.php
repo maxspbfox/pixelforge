@@ -17,47 +17,66 @@ class GenerateImage implements ShouldQueue
 {
     use Queueable;
 
+    public const int MAX_RELEASE_DELAY = 60;
+    public const int INTERVAL_BETWEEN_TRIES = 5;
+
     public function __construct(
         protected int $imageId
-    ) {}
+    )
+    {
+    }
 
+    /**
+     * @return DateTime
+     */
     public function retryUntil(): DateTime
     {
         return now()->plus(minutes: 10);
+    }
+
+    /**
+     * @return int[]
+     */
+    public function backoff(): array
+    {
+        return [5, 15, 30, 60];
     }
 
     public function handle(APIService $client): void
     {
         $image = Image::find($this->imageId);
 
-        if ($image->isGenerated()) {
+        if (!$image || $image->isSubmitted()) {
             return;
         }
 
+        $imageDto = ImageDto::fromModel($image);
+
         try {
-            $imageDto = ImageDto::fromModel($image);
             $response = $client->image($imageDto, $image->uuid);
         } catch (RetryableAPIException $exception) {
-            $retryAfter = $exception->getRetryAfter() ?? min(60, $this->attempts() * 5);
+            $retryAfter = min(
+                self::MAX_RELEASE_DELAY,
+                $exception->getRetryAfter() ?? $this->attempts() * self::INTERVAL_BETWEEN_TRIES
+            );
             $this->release($retryAfter);
-
             return;
         } catch (NonRetryableApiException $exception) {
             $this->markAsFailed($exception->getMessage(), $exception->getApiCode());
-
             return;
         }
 
         $image->update([
-            'pixelforge_id' => $response['id'],
-            'status' => $response['status'],
+            'pixelforge_id' => $response['id']
         ]);
     }
 
     protected function markAsFailed(string $message, string $code): void
     {
-        Image::where('status', Status::PENDING->value)
+        Image::query()
             ->where('id', $this->imageId)
+            ->where('status', Status::PENDING->value)
+            ->whereNull('pixelforge_id')
             ->update([
                 'status' => Status::FAILED->value,
                 'error_message' => $message,
