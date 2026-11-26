@@ -8,6 +8,7 @@ use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
 use App\Models\Image;
 use App\Services\APIService;
+use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -19,6 +20,11 @@ class GenerateImage implements ShouldQueue
     public function __construct(
         protected int $imageId
     ) {}
+
+    public function retryUntil(): DateTime
+    {
+        return now()->plus(minutes: 10);
+    }
 
     public function handle(APIService $client): void
     {
@@ -32,8 +38,7 @@ class GenerateImage implements ShouldQueue
             $imageDto = ImageDto::fromModel($image);
             $response = $client->image($imageDto, $image->uuid);
         } catch (RetryableAPIException $exception) {
-            $retryAfter = $exception->getRetryAfter() ?? max(60, $this->attempts() * 5);
-
+            $retryAfter = $exception->getRetryAfter() ?? min(60, $this->attempts() * 5);
             $this->release($retryAfter);
 
             return;
