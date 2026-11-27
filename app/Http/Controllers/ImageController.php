@@ -28,7 +28,7 @@ class ImageController extends Controller
     protected function images()
     {
         return Image::where('user_id', Auth::id())
-            ->orderBy('created_at')
+            ->latest()
             ->paginate();
     }
 
