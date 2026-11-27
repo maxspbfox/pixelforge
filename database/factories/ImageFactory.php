@@ -34,8 +34,6 @@ class ImageFactory extends Factory
             'usage' => null,
             'rates' => null,
             'error' => null,
-            'error_message' => null,
-            'error_code' => null,
             'estimated_min_price_nano' => null,
             'estimated_max_price_nano' => null,
             'price_nano' => null,

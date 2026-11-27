@@ -15,8 +15,6 @@ class Image extends Model
     /** @use HasFactory<ImageFactory> */
     use HasFactory;
 
-    protected $guarded = [];
-
     protected function casts(): array
     {
         return [
@@ -24,7 +22,6 @@ class Image extends Model
             'size' => Size::class,
             'quality' => Quality::class,
             'reference_images' => 'array',
-            'metadata' => 'array',
             'usage' => 'array',
             'rates' => 'array',
             'error' => 'array',
