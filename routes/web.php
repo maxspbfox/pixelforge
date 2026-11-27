@@ -20,9 +20,12 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['guest'])->group(function () {
     Route::get('/sign-up', [RegistrationController::class, 'create'])->name('sign-up.create');
-    Route::post('/sign-up', [RegistrationController::class, 'store'])->name('sign-up.store');
     Route::get('/sign-in', [SessionController::class, 'create'])->name('login');
-    Route::post('/sign-in', [SessionController::class, 'store'])->name('session.store');
+
+    Route::middleware(['throttle:10,1'])->group(function () {
+        Route::post('/sign-up', [RegistrationController::class, 'store'])->name('sign-up.store');
+        Route::post('/sign-in', [SessionController::class, 'store'])->name('session.store');
+    });
 });
 
 Route::post('/webhooks/pixelforge', [WebhookController::class, 'store']);
