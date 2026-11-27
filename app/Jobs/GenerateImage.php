@@ -18,17 +18,13 @@ class GenerateImage implements ShouldQueue
     use Queueable;
 
     public const int MAX_RELEASE_DELAY = 60;
+
     public const int INTERVAL_BETWEEN_TRIES = 5;
 
     public function __construct(
         protected int $imageId
-    )
-    {
-    }
+    ) {}
 
-    /**
-     * @return DateTime
-     */
     public function retryUntil(): DateTime
     {
         return now()->plus(minutes: 10);
@@ -46,7 +42,7 @@ class GenerateImage implements ShouldQueue
     {
         $image = Image::find($this->imageId);
 
-        if (!$image || $image->isSubmitted()) {
+        if (! $image || $image->isSubmitted()) {
             return;
         }
 
@@ -60,14 +56,16 @@ class GenerateImage implements ShouldQueue
                 $exception->getRetryAfter() ?? $this->attempts() * self::INTERVAL_BETWEEN_TRIES
             );
             $this->release($retryAfter);
+
             return;
         } catch (NonRetryableApiException $exception) {
             $this->markAsFailed($exception->getMessage(), $exception->getApiCode());
+
             return;
         }
 
         $image->update([
-            'pixelforge_id' => $response['id']
+            'pixelforge_id' => $response['id'],
         ]);
     }
 
@@ -79,8 +77,10 @@ class GenerateImage implements ShouldQueue
             ->whereNull('pixelforge_id')
             ->update([
                 'status' => Status::FAILED->value,
-                'error_message' => $message,
-                'error_code' => $code,
+                'error' => [
+                    'message' => $message,
+                    'code' => $code,
+                ],
                 'price_nano' => 0,
                 'user_price_nano' => 0,
             ]);
