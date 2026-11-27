@@ -6,6 +6,7 @@ use App\Enums\Status;
 use App\Enums\WebhookType;
 use App\Models\Image;
 use App\Models\Webhook;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class WebhookService
@@ -16,7 +17,7 @@ class WebhookService
             $inserted = Webhook::insertOrIgnore([
                 'event_id' => $event['id'],
                 'type' => $event['type'],
-                'created_at' => $event['created_at'],
+                'created_at' => Carbon::parse($event['created_at']),
             ]);
 
             if ($inserted === 0) {
@@ -42,8 +43,6 @@ class WebhookService
 
             $attributes = $this->eventAttributes($eventData);
 
-            logger($attributes);
-
             $image->update($attributes);
         });
     }
@@ -61,11 +60,10 @@ class WebhookService
         };
     }
 
-    /**
-     * @TODO calc price
-     */
     protected function succeededEventAttributes(array $attributes): array
     {
+        $actualPrices = PriceService::actualPriceNano($attributes['usage'], $attributes['rates']);
+
         return [
             'pixelforge_id' => $attributes['id'],
             'status' => $attributes['status'],
@@ -73,6 +71,8 @@ class WebhookService
             'image_url_expires_at' => $attributes['image_url_expires_at'],
             'usage' => $attributes['usage'],
             'rates' => $attributes['rates'],
+            'price_nano' => $actualPrices['price_nano'],
+            'user_price_nano' => $actualPrices['user_price_nano'],
             'started_at' => $attributes['started_at'],
             'completed_at' => $attributes['completed_at'],
         ];
