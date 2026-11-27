@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\SignInReqest;
+use App\Http\Requests\SignInRequest;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -13,7 +13,7 @@ class SessionController extends Controller
         return Inertia::render('Auth/SignIn');
     }
 
-    public function store(SignInReqest $request)
+    public function store(SignInRequest $request)
     {
         if (! Auth::attempt($request->validated())) {
             return back()->withErrors([
