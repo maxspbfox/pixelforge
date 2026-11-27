@@ -20,12 +20,16 @@ class APIService
      */
     public function image(ImageDto $imageDto, string $idempotencyKey): mixed
     {
-        $response = Http::withToken(config('pixelforge.api_key'))
-            ->asJson()
-            ->withHeaders([
-                'Idempotency-Key' => $idempotencyKey,
-            ])
-            ->post($this->url('generations'), $imageDto->data());
+        try {
+            $response = Http::withToken($this->apiKey())
+                ->asJson()
+                ->withHeaders([
+                    'Idempotency-Key' => $idempotencyKey,
+                ])
+                ->post($this->url('generations'), $imageDto->data());
+        } catch (ConnectionException $exception) {
+            throw new RetryableAPIException(message: $exception->getMessage(), previous: $exception);
+        }
 
         $this->handleError($response);
 
