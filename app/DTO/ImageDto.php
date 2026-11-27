@@ -22,7 +22,7 @@ final readonly class ImageDto
             $image->prompt,
             $image->size->value,
             $image->quality->value,
-            $image->reference_images,
+            $image->reference_images ?? [],
             ['image_id' => (string) $image->id]
         );
     }
