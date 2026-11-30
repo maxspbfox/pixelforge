@@ -65,9 +65,13 @@ class GenerateImage implements ShouldQueue
             return;
         }
 
-        $image->update([
-            'pixelforge_id' => $response['id'],
-        ]);
+        Image::query()
+            ->where('id', $this->imageId)
+            ->where('status', Status::PENDING->value)
+            ->update([
+                'status' => Status::QUEUED->value,
+                'pixelforge_id' => $response['id'],
+            ]);
     }
 
     protected function markAsFailed(string $message, string $code): void
