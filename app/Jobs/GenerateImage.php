@@ -60,7 +60,7 @@ class GenerateImage implements ShouldQueue
 
             return;
         } catch (NonRetryableApiException $exception) {
-            $this->markAsFailed($exception->getMessage(), $exception->getApiCode());
+            $this->markAsFailed($exception->getMessage(), $exception->getApiCode() ?? ErrorCode::UNKNOWN_CODE->value);
 
             return;
         }

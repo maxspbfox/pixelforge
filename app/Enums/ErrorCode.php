@@ -20,6 +20,7 @@ enum ErrorCode: string
     case DATE_RANGE_TOO_LONG = 'date_range_too_long';
 
     case SUBMIT_FAILED = 'submit_failed';
+    case UNKNOWN_CODE = 'unknown_code';
 
     public static function retryableCodes(): array
     {
@@ -36,6 +37,10 @@ enum ErrorCode: string
             self::CONTENT_POLICY_VIOLATION,
             self::DAILY_LIMIT_EXCEEDED,
             self::DATE_RANGE_TOO_LONG,
+            self::VALIDATION_FAILED,
+            self::INVALID_API_KEY,
+            self::IDEMPOTENCY_KEY_REUSED,
+            self::NOT_FOUND,
         ];
     }
 }

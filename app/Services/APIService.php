@@ -10,6 +10,7 @@ use App\Exceptions\RetryableAPIException;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\Response;
 
 class APIService
 {
@@ -81,32 +82,45 @@ class APIService
     }
 
     /**
-     * @throws Exception
+     * @param $response
+     * @return void
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
      */
     protected function handleError($response): void
     {
-        $json = $response->json();
-
-        if ($json['error'] ?? false) {
-            $message = $json['error']['message'];
-            $code = $json['error']['code'];
-
-            if (in_array($code, ErrorCode::values(ErrorCode::retryableCodes()), true)) {
-                $retryAfter = $response->header('retry-after');
-
-                throw new RetryableAPIException(
-                    message: $message,
-                    retryAfter: $retryAfter ? (int) $retryAfter : null,
-                    apiCode: $code,
-                );
-            }
-
-            if (in_array($code, ErrorCode::values(ErrorCode::nonRetryableCodes()), true)) {
-                throw new NonRetryableApiException(message: $message, apiCode: $code);
-            }
-
-            throw new Exception($message);
+        if ($response->successful()) {
+            return;
         }
+
+        $message = $response->json('error.message') ?? 'Unknown error';
+        $code = $response->json('error.code');
+
+        if (in_array($code, ErrorCode::values(ErrorCode::retryableCodes()), true)) {
+            $retryAfter = $response->header('retry-after');
+
+            throw new RetryableAPIException(
+                message: $message,
+                retryAfter: $retryAfter ? (int)$retryAfter : null,
+                apiCode: $code,
+            );
+        }
+
+        if (in_array($code, ErrorCode::values(ErrorCode::nonRetryableCodes()), true)) {
+            throw new NonRetryableApiException(message: $message, apiCode: $code);
+        }
+
+        if ($response->status() === Response::HTTP_TOO_MANY_REQUESTS || $response->serverError()) {
+            $retryAfter = $response->header('retry-after');
+
+            throw new RetryableAPIException(
+                message: $message,
+                retryAfter: $retryAfter ? (int)$retryAfter : null,
+                apiCode: $code,
+            );
+        }
+
+        throw new NonRetryableApiException(message: $message, apiCode: $code);
     }
 
     protected function apiKey(): string
@@ -116,6 +130,6 @@ class APIService
 
     protected function url($path): string
     {
-        return config('pixelforge.url').'/'.$path;
+        return config('pixelforge.url') . '/' . $path;
     }
 }
