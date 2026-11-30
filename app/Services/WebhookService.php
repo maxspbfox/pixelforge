@@ -31,7 +31,6 @@ class WebhookService
                 return;
             }
 
-
             $context = [
                 'event_id' => $event['id'],
                 'generation_id' => $generationId,

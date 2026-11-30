@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\DTO\ImageDto;
+use App\Enums\TokenType;
+use Illuminate\Support\Facades\Log;
+use UnexpectedValueException;
 
 class PriceService
 {
@@ -27,13 +30,44 @@ class PriceService
 
     protected static function providerCostNano(array $usage, array $rates): int
     {
+        static::warnAboutUnknownTokens($usage);
+
         $providerCostNano = 0;
 
-        foreach ($rates as $key => $price) {
-            $providerCostNano += $usage[$key] * static::pricePerTokenInNano($price);
+        foreach (TokenType::cases() as $tokenType) {
+            $key = $tokenType->value;
+
+            $tokenUsage = $usage[$key] ?? 0;
+
+            if (! $tokenUsage) {
+                continue;
+            }
+
+            if (! isset($rates[$key])) {
+                throw new UnexpectedValueException('No rate found for '.$key);
+            }
+
+            $providerCostNano += $tokenUsage * static::pricePerTokenInNano($rates[$key]);
+
         }
 
         return $providerCostNano;
+    }
+
+    protected static function warnAboutUnknownTokens(array $usage): void
+    {
+        $knownTokens = ['total_tokens', ...TokenType::values(TokenType::cases())];
+
+        $nonZeroUsage = array_filter($usage, fn ($tokenUsage) => $tokenUsage > 0);
+
+        $unknownTokens = array_diff(array_keys($nonZeroUsage), $knownTokens);
+
+        if ($unknownTokens) {
+            Log::warning('Unknown token types are not charged', [
+                'unknown' => $unknownTokens,
+                'usage' => $nonZeroUsage,
+            ]);
+        }
     }
 
     public function estimatePricesNano(): array
