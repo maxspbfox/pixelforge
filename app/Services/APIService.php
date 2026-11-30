@@ -7,7 +7,6 @@ use App\DTO\PaginationDto;
 use App\Enums\ErrorCode;
 use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
-use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +32,10 @@ class APIService
         }
 
         $this->handleError($response);
+
+        if (blank($response->json('id'))) {
+            throw new RetryableAPIException(message: 'Generation id is missing in the response');
+        }
 
         return $response->json();
     }
@@ -82,8 +85,6 @@ class APIService
     }
 
     /**
-     * @param $response
-     * @return void
      * @throws NonRetryableApiException
      * @throws RetryableAPIException
      */
@@ -101,7 +102,7 @@ class APIService
 
             throw new RetryableAPIException(
                 message: $message,
-                retryAfter: $retryAfter ? (int)$retryAfter : null,
+                retryAfter: $retryAfter ? (int) $retryAfter : null,
                 apiCode: $code,
             );
         }
@@ -115,7 +116,7 @@ class APIService
 
             throw new RetryableAPIException(
                 message: $message,
-                retryAfter: $retryAfter ? (int)$retryAfter : null,
+                retryAfter: $retryAfter ? (int) $retryAfter : null,
                 apiCode: $code,
             );
         }
@@ -130,6 +131,6 @@ class APIService
 
     protected function url($path): string
     {
-        return config('pixelforge.url') . '/' . $path;
+        return config('pixelforge.url').'/'.$path;
     }
 }
