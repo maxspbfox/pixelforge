@@ -11,6 +11,7 @@ class Webhook extends Model
     protected function casts(): array
     {
         return [
+            'payload' => 'array',
             'created_at' => 'datetime',
         ];
     }

@@ -17,6 +17,8 @@ return new class extends Migration
             $table->id();
             $table->string('event_id')->unique();
             $table->string('type');
+            $table->string('generation_id')->nullable();
+            $table->json('payload')->nullable();
             $table->timestamp('created_at');
         });
     }

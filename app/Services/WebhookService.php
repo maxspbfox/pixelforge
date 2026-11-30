@@ -15,8 +15,14 @@ class WebhookService
     public function handle(array $event): void
     {
         DB::transaction(function () use ($event) {
+            $eventData = $event['data']['object'] ?? null;
+            $imageId = $eventData['metadata']['image_id'] ?? null;
+            $generationId = $eventData['id'] ?? null;
+
             $inserted = Webhook::insertOrIgnore([
                 'event_id' => $event['id'],
+                'generation_id' => $generationId,
+                'payload' => json_encode($event),
                 'type' => $event['type'],
                 'created_at' => Carbon::parse($event['created_at']),
             ]);
@@ -25,12 +31,10 @@ class WebhookService
                 return;
             }
 
-            $eventData = $event['data']['object'] ?? null;
-            $imageId = $eventData['metadata']['image_id'] ?? null;
 
             $context = [
                 'event_id' => $event['id'],
-                'generation_id' => $eventData['id'] ?? null,
+                'generation_id' => $generationId,
                 'image_id' => $imageId,
                 'status' => $eventData['status'] ?? null,
             ];
