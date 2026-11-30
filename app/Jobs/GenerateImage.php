@@ -9,6 +9,7 @@ use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
 use App\Models\Image;
 use App\Services\APIService;
+use App\Services\ImageService;
 use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -39,7 +40,7 @@ class GenerateImage implements ShouldQueue
         return [5, 15, 30, 60];
     }
 
-    public function handle(APIService $client): void
+    public function handle(APIService $client, ImageService $imageService): void
     {
         $image = Image::find($this->imageId);
 
@@ -65,13 +66,17 @@ class GenerateImage implements ShouldQueue
             return;
         }
 
+        $this->storePixelforgeId($response['id']);
+
+        $imageService->save($image->id, $response);
+    }
+
+    protected function storePixelforgeId(string $pixelforgeId): void
+    {
         Image::query()
             ->where('id', $this->imageId)
-            ->where('status', Status::PENDING->value)
-            ->update([
-                'status' => Status::QUEUED->value,
-                'pixelforge_id' => $response['id'],
-            ]);
+            ->whereNull('pixelforge_id')
+            ->update(['pixelforge_id' => $pixelforgeId]);
     }
 
     protected function markAsFailed(string $message, string $code): void

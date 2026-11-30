@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\Status;
 use App\Enums\WebhookType;
-use App\Models\Image;
 use App\Models\Webhook;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +10,8 @@ use Illuminate\Support\Facades\Log;
 
 class WebhookService
 {
+    public function __construct(protected ImageService $imageService) {}
+
     public function handle(array $event): void
     {
         DB::transaction(function () use ($event) {
@@ -44,92 +44,8 @@ class WebhookService
                 return;
             }
 
-            $image = Image::query()
-                ->where('id', $imageId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $image) {
-                Log::warning('Image not found', $context);
-
-                return;
-            }
-
-            $nextStatus = Status::tryFrom($eventData['status'] ?? '');
-
-            if (! $nextStatus) {
-                Log::warning('Unknown status', $context);
-
-                return;
-            }
-
-            if (! $image->canTransitionTo($nextStatus)) {
-                Log::debug('Cannot transition image to next status', $context);
-
-                return;
-            }
-
-            $attributes = $this->eventAttributes($eventData);
-
-            $image->update($attributes);
+            $this->imageService->save($imageId, $eventData);
         });
-    }
-
-    /**
-     * @TODO add factory
-     */
-    protected function eventAttributes(array $eventData): array
-    {
-        return match ($eventData['status'] ?? null) {
-            Status::PROCESSING->value => $this->processingEventAttributes($eventData),
-            Status::SUCCEEDED->value => $this->succeededEventAttributes($eventData),
-            Status::FAILED->value => $this->failedEventAttributes($eventData),
-            default => [],
-        };
-    }
-
-    protected function succeededEventAttributes(array $attributes): array
-    {
-        $actualPrices = PriceService::actualPriceNano($attributes['usage'], $attributes['rates']);
-
-        return [
-            'pixelforge_id' => $attributes['id'],
-            'status' => $attributes['status'],
-            'image_url' => $attributes['image_url'],
-            'image_url_expires_at' => $attributes['image_url_expires_at'],
-            'usage' => $attributes['usage'],
-            'rates' => $attributes['rates'],
-            'error' => null,
-            'price_nano' => $actualPrices['price_nano'],
-            'user_price_nano' => $actualPrices['user_price_nano'],
-            'started_at' => $attributes['started_at'],
-            'completed_at' => $attributes['completed_at'],
-        ];
-    }
-
-    protected function processingEventAttributes(array $attributes): array
-    {
-        return [
-            'pixelforge_id' => $attributes['id'],
-            'status' => $attributes['status'],
-            'error' => null,
-            'price_nano' => null,
-            'user_price_nano' => null,
-            'started_at' => $attributes['started_at'],
-        ];
-    }
-
-    protected function failedEventAttributes(array $attributes): array
-    {
-        return [
-            'pixelforge_id' => $attributes['id'],
-            'status' => $attributes['status'],
-            'error' => $attributes['error'],
-            'started_at' => $attributes['started_at'],
-            'completed_at' => $attributes['completed_at'],
-            'price_nano' => 0,
-            'user_price_nano' => 0,
-        ];
     }
 
     public function hasValidSignature($payload, $header): bool

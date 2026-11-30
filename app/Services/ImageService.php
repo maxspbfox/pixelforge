@@ -2,16 +2,51 @@
 
 namespace App\Services;
 
-use App\DTO\ImageDto;
+use App\Enums\Status;
+use App\Models\Image;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ImageService
 {
-    public function __construct(
-        public APIService $client,
-    ) {}
-
-    public function generate(ImageDto $imageDto)
+    public function save(int $imageId, array $generation): void
     {
-        return $this->client->image($imageDto);
+        DB::transaction(function () use ($imageId, $generation) {
+            $generationId = $generation['id'] ?? null;
+            $status = $generation['status'] ?? null;
+
+            $context = [
+                'generation_id' => $generationId,
+                'image_id' => $imageId,
+                'status' => $status,
+            ];
+
+            $image = Image::query()
+                ->where('id', $imageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $image) {
+                Log::warning('Image not found', $context);
+
+                return;
+            }
+
+            $nextStatus = Status::tryFrom($status ?? '');
+
+            if (! $nextStatus) {
+                Log::warning('Unknown status', $context);
+
+                return;
+            }
+
+            if (! $image->canTransitionTo($nextStatus)) {
+                Log::debug('Cannot transition image to next status', $context);
+
+                return;
+            }
+
+            $image->update(ImageAttributesMapper::attributes($generation));
+        });
     }
 }
