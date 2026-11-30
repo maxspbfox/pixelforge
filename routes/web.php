@@ -28,4 +28,4 @@ Route::middleware(['guest'])->group(function () {
     });
 });
 
-Route::post('/webhooks/pixelforge', [WebhookController::class, 'store']);
+Route::post('/webhooks/pixelforge', [WebhookController::class, 'store'])->name('webhooks.pixelforge');

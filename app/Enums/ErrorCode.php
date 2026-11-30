@@ -19,6 +19,8 @@ enum ErrorCode: string
     case OVERLOADED = 'overloaded';
     case DATE_RANGE_TOO_LONG = 'date_range_too_long';
 
+    case SUBMIT_FAILED = 'submit_failed';
+
     public static function retryableCodes(): array
     {
         return [

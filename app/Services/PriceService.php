@@ -11,11 +11,9 @@ class PriceService
     public const string MIN = 'min';
 
     public function __construct(
-        protected array    $priceMapping,
+        protected array $priceMapping,
         protected ImageDto $imageDto,
-    )
-    {
-    }
+    ) {}
 
     public static function actualPriceNano(array $usage, array $rates): array
     {
@@ -58,7 +56,7 @@ class PriceService
 
     public static function applyMarkup(int $providerCostNano, string $border = self::MAX): int
     {
-        $result = $providerCostNano * (100 + (int)config('pixelforge.markup_percentage'));
+        $result = $providerCostNano * (100 + (int) config('pixelforge.markup_percentage'));
 
         return $border === self::MAX
             ? intdiv($result + 99, 100)
@@ -67,21 +65,21 @@ class PriceService
 
     public function estimatePrices(): array
     {
-        return array_map(fn(int $price) => $price / 1000000000, $this->estimatePricesNano());
+        return array_map(fn (int $price) => $price / 1000000000, $this->estimatePricesNano());
     }
 
     public function inputTextTokens(string $border = self::MAX): int
     {
         $tokenPrices = $this->priceMapping['tokens'];
 
-        $textTokenVariance = (int)round($tokenPrices['text_token_variance'] * 100);
+        $textTokenVariance = (int) round($tokenPrices['text_token_variance'] * 100);
 
-        $tokens = (int)ceil(mb_strlen($this->imageDto->prompt) / $tokenPrices['characters_per_text_token']);
+        $tokens = (int) ceil(mb_strlen($this->imageDto->prompt) / $tokenPrices['characters_per_text_token']);
 
         return $border === self::MAX ?
-            (int)ceil($tokens * (100 + $textTokenVariance) / 100)
+            (int) ceil($tokens * (100 + $textTokenVariance) / 100)
             :
-            (int)floor($tokens * (100 - $textTokenVariance) / 100);
+            (int) floor($tokens * (100 - $textTokenVariance) / 100);
     }
 
     public function inputTextPrice(string $border = self::MAX): int
@@ -123,6 +121,6 @@ class PriceService
 
     public static function pricePerTokenInNano(string $priceInDollars): int
     {
-        return (int)bcmul($priceInDollars, '1000', 0);
+        return (int) bcmul($priceInDollars, '1000', 0);
     }
 }

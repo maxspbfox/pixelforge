@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\DTO\ImageDto;
+use App\Enums\ErrorCode;
 use App\Enums\Status;
 use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
@@ -88,6 +89,6 @@ class GenerateImage implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        $this->markAsFailed('Service is not available', 'submit_failed');
+        $this->markAsFailed('Service is not available', ErrorCode::SUBMIT_FAILED->value);
     }
 }

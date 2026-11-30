@@ -22,4 +22,19 @@ enum Status: string
             self::FAILED,
         ];
     }
+
+    public function canTransitionTo(Status $nextStatus): bool
+    {
+        return $nextStatus->rank() > $this->rank();
+    }
+
+    protected function rank(): int
+    {
+        return match ($this) {
+            self::PENDING => 0,
+            self::QUEUED => 1,
+            self::PROCESSING => 2,
+            self::SUCCEEDED, self::FAILED => 3,
+        };
+    }
 }

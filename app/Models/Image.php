@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ErrorCode;
 use App\Enums\Quality;
 use App\Enums\Size;
 use App\Enums\Status;
@@ -44,5 +45,18 @@ class Image extends Model
     public function isSubmitted(): bool
     {
         return $this->status->value !== Status::PENDING->value || $this->pixelforge_id !== null;
+    }
+
+    public function isSubmitFailed(): bool
+    {
+        return $this->status->value === Status::FAILED->value
+            && ($this->error['code'] ?? null) === ErrorCode::SUBMIT_FAILED->value;
+    }
+
+    public function canTransitionTo(Status $nextStatus): bool
+    {
+        $currentStatus = $this->isSubmitFailed() ? Status::PENDING : $this->status;
+
+        return $currentStatus->canTransitionTo($nextStatus);
     }
 }

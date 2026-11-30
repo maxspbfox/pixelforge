@@ -8,6 +8,7 @@ use App\Models\Image;
 use App\Models\Webhook;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class WebhookService
 {
@@ -27,17 +28,41 @@ class WebhookService
             $eventData = $event['data']['object'] ?? null;
             $imageId = $eventData['metadata']['image_id'] ?? null;
 
+            $context = [
+                'event_id' => $event['id'],
+                'generation_id' => $eventData['id'] ?? null,
+                'image_id' => $imageId,
+                'status' => $eventData['status'] ?? null,
+            ];
+
             if (! $eventData || ! $imageId) {
+                Log::warning('Webhook event has no image reference', $context);
+
                 return;
             }
 
             $image = Image::query()
                 ->where('id', $imageId)
-                ->whereNotIn('status', Status::values(Status::finalStatuses()))
                 ->lockForUpdate()
                 ->first();
 
             if (! $image) {
+                Log::warning('Image not found', $context);
+
+                return;
+            }
+
+            $nextStatus = Status::tryFrom($eventData['status'] ?? '');
+
+            if (! $nextStatus) {
+                Log::warning('Unknown status', $context);
+
+                return;
+            }
+
+            if (! $image->canTransitionTo($nextStatus)) {
+                Log::debug('Cannot transition image to next status', $context);
+
                 return;
             }
 
@@ -71,6 +96,7 @@ class WebhookService
             'image_url_expires_at' => $attributes['image_url_expires_at'],
             'usage' => $attributes['usage'],
             'rates' => $attributes['rates'],
+            'error' => null,
             'price_nano' => $actualPrices['price_nano'],
             'user_price_nano' => $actualPrices['user_price_nano'],
             'started_at' => $attributes['started_at'],
@@ -83,6 +109,9 @@ class WebhookService
         return [
             'pixelforge_id' => $attributes['id'],
             'status' => $attributes['status'],
+            'error' => null,
+            'price_nano' => null,
+            'user_price_nano' => null,
             'started_at' => $attributes['started_at'],
         ];
     }
@@ -98,11 +127,6 @@ class WebhookService
             'price_nano' => 0,
             'user_price_nano' => 0,
         ];
-    }
-
-    public function hasProcessableEvent(array $event): bool
-    {
-        return in_array($event['type'], WebhookType::values(WebhookType::processableEvents()), true);
     }
 
     public function hasValidSignature($payload, $header): bool
@@ -123,5 +147,15 @@ class WebhookService
         }
 
         return true;
+    }
+
+    public function isSecretConfigured(): bool
+    {
+        return filled(config('pixelforge.webhook_secret'));
+    }
+
+    public function hasProcessableEvent(mixed $event): bool
+    {
+        return is_array($event) && in_array($event['type'] ?? null, WebhookType::values(WebhookType::processableEvents()), true);
     }
 }
