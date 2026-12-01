@@ -34,11 +34,42 @@ import FormButton from "@/shared/FormButton.vue";
 import ImageCard from "@/shared/ImageCard.vue";
 import Pagination from "@/shared/Pagination.vue";
 
+import {usePoll} from "@inertiajs/vue3";
+
+const POLL_INTERVAL = 5000;
+
 export default {
     components: {FormButton, ImageCard, Pagination},
     props: {
         images: Object,
     },
     layout: Layout,
+    setup() {
+        const {start, stop} = usePoll(POLL_INTERVAL, {only: ['images']}, {autoStart: false});
+
+        return {startPolling: start, stopPolling: stop};
+    },
+    computed: {
+        hasUnfinishedImages() {
+            return this.images.data.some(image => !image.is_final);
+        },
+    },
+    watch: {
+        hasUnfinishedImages() {
+            this.togglePolling();
+        },
+    },
+    mounted() {
+        this.togglePolling();
+    },
+    methods: {
+        togglePolling() {
+            if (this.hasUnfinishedImages) {
+                this.startPolling();
+            } else {
+                this.stopPolling();
+            }
+        },
+    },
 }
 </script>
