@@ -32,6 +32,12 @@ class ImageService
                 return;
             }
 
+            if ($image->pixelforge_id !== null && $image->pixelforge_id !== $generationId) {
+                Log::warning('Generation belongs to another image', $context);
+
+                return;
+            }
+
             $nextStatus = Status::tryFrom($status ?? '');
 
             if (! $nextStatus) {

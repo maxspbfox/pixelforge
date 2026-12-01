@@ -16,7 +16,7 @@ class WebhookService
     {
         DB::transaction(function () use ($event) {
             $eventData = $event['data']['object'] ?? null;
-            $imageId = $eventData['metadata']['image_id'] ?? null;
+            $imageId = $this->imageId($eventData['metadata']['image_id'] ?? null);
             $generationId = $eventData['id'] ?? null;
 
             $inserted = Webhook::insertOrIgnore([
@@ -46,6 +46,11 @@ class WebhookService
 
             $this->imageService->save($imageId, $eventData);
         });
+    }
+
+    protected function imageId(mixed $imageId): ?int
+    {
+        return filter_var($imageId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
     }
 
     public function hasValidSignature($payload, $header): bool
