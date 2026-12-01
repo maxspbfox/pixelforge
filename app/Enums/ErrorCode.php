@@ -31,6 +31,17 @@ enum ErrorCode: string
         ];
     }
 
+    /**
+     * A free slot is a matter of time, unlike an outage.
+     */
+    public static function waitableCodes(): array
+    {
+        return [
+            self::RATE_LIMIT_EXCEEDED,
+            self::CONCURRENCY_LIMIT_EXCEEDED,
+        ];
+    }
+
     public static function nonRetryableCodes(): array
     {
         return [

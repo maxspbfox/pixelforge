@@ -4,6 +4,7 @@ use App\Enums\Status;
 use App\Jobs\GenerateImage;
 use App\Models\Image;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -412,3 +413,83 @@ test('the delay grows with every attempt up to a minute', function (int $attempt
     'many attempts' => [100, 5, 60],
     'too long requested delay' => [1, 600, 60],
 ]);
+
+function refusedSubmit(int $status, ?string $code): void
+{
+    Http::swap(new Factory);
+    Http::preventStrayRequests();
+    Http::fake(['pixelforge.test/v1/generations' => Http::response(
+        $code === null ? '' : ['error' => ['code' => $code, 'message' => 'Try again later.']],
+        $status,
+    )]);
+}
+
+test('an outage is given up on the sixth time without a charge', function (int $status, ?string $code) {
+    $image = Image::factory()->create(['pixelforge_id' => null]);
+    refusedSubmit($status, $code);
+
+    foreach (range(1, 5) as $outage) {
+        submitImage($image)->assertReleased();
+    }
+    expect($image->fresh()->status)->toBe(Status::PENDING);
+
+    submitImage($image)->assertNotReleased();
+
+    expect($image->fresh())
+        ->status->toBe(Status::FAILED)
+        ->user_price_nano->toBe(0)
+        ->error->toBe([
+            'message' => 'Pixelforge is temporarily unavailable. You were not charged, please try again.',
+            'code' => 'submit_failed',
+        ]);
+})->with([
+    'overloaded' => [503, 'overloaded'],
+    'server error without a code' => [502, null],
+]);
+
+test('connection failures are given up on the sixth time', function () {
+    $image = Image::factory()->create(['pixelforge_id' => null]);
+    Http::fake(['pixelforge.test/v1/generations' => Http::failedConnection()]);
+
+    foreach (range(1, 6) as $outage) {
+        submitImage($image);
+    }
+
+    expect($image->fresh()->status)->toBe(Status::FAILED);
+});
+
+test('waiting for a free slot is never given up before the retry window is over', function (string $code) {
+    $image = Image::factory()->create(['pixelforge_id' => null]);
+    refusedSubmit(429, $code);
+
+    foreach (range(1, 20) as $attempt) {
+        submitImage($image)->assertReleased();
+    }
+
+    expect($image->fresh()->status)->toBe(Status::PENDING);
+})->with(['concurrency_limit_exceeded', 'rate_limit_exceeded']);
+
+test('a single outage does not fail an image that waited for a free slot', function () {
+    $image = Image::factory()->create(['pixelforge_id' => null]);
+    refusedSubmit(429, 'concurrency_limit_exceeded');
+    foreach (range(1, 20) as $attempt) {
+        submitImage($image);
+    }
+    refusedSubmit(503, 'overloaded');
+
+    submitImage($image)->assertReleased();
+
+    expect($image->fresh()->status)->toBe(Status::PENDING);
+});
+
+test('outages of one image do not affect another', function () {
+    $images = Image::factory()->count(2)->create(['pixelforge_id' => null]);
+    refusedSubmit(503, 'overloaded');
+    foreach (range(1, 6) as $outage) {
+        submitImage($images[0]);
+    }
+
+    submitImage($images[1])->assertReleased();
+
+    expect($images[1]->fresh()->status)->toBe(Status::PENDING);
+});

@@ -85,7 +85,7 @@ The job, the webhook and the polling all apply results through `ImageService::sa
 ### Submitting
 
 - Each image has its own UUID, sent as the `Idempotency-Key`. Retries return the same generation, so nothing is paid for twice.
-- The job is unique per image. Rate limits, overload and connection errors are retried with a growing delay that respects `Retry-After` (up to a minute); permanent errors fail at once, without a charge.
+- The job is unique per image. Rate and concurrency limits are waited out for up to 30 minutes, with a growing delay that respects `Retry-After` (up to a minute). Overload and connection errors are given up after 6 of them, counted separately so that a long wait for a slot is not failed by one outage. Permanent errors fail at once. None of these is charged.
 
 ### Webhooks
 
