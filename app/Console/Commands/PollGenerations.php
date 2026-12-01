@@ -16,6 +16,7 @@ class PollGenerations extends Command
      */
     public function handle(PollingService $pollingService): int
     {
+        $pollingService->resubmitLost();
         $pollingService->poll();
 
         return self::SUCCESS;

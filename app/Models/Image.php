@@ -19,6 +19,8 @@ class Image extends Model
 
     public const int STUCK_AFTER_MINUTES = 2;
 
+    public const int LOST_AFTER_MINUTES = 15;
+
     protected function casts(): array
     {
         return [
@@ -69,6 +71,15 @@ class Image extends Model
             ->whereNotNull('pixelforge_id')
             ->whereNotIn('status', Status::finalStatuses())
             ->where('updated_at', '<', now()->subMinutes(self::STUCK_AFTER_MINUTES))
+            ->orderBy('updated_at');
+    }
+
+    public static function lost(): Builder
+    {
+        return self::query()
+            ->whereNull('pixelforge_id')
+            ->where('status', Status::PENDING->value)
+            ->where('updated_at', '<', now()->subMinutes(self::LOST_AFTER_MINUTES))
             ->orderBy('updated_at');
     }
 }

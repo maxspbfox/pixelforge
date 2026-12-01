@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ErrorCode;
 use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
+use App\Jobs\GenerateImage;
 use App\Models\Image;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -48,12 +49,22 @@ class PollingService
         }
     }
 
+    public function resubmitLost(int $limit = self::BATCH_SIZE): void
+    {
+        $images = Image::lost()->limit($limit)->get();
+
+        foreach ($images as $image) {
+            $image->touch();
+            GenerateImage::dispatch($image->id);
+        }
+    }
+
     protected function refresh(Image $image): void
     {
         $image->touch();
 
         $generation = $this->client->find($image->pixelforge_id);
-        
+
         $this->imageService->save($image->id, $generation);
     }
 }
