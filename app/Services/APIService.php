@@ -8,21 +8,28 @@ use App\Enums\ErrorCode;
 use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
 class APIService
 {
+    protected function client(int $connectionTimeout = 5, int $timeout = 10): PendingRequest
+    {
+        return Http::withToken($this->apiKey())
+            ->connectTimeout($connectionTimeout)
+            ->timeout($timeout)
+            ->asJson();
+    }
+
     /**
-     * @return array|mixed
-     *
-     * @throws ConnectionException
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
      */
     public function image(ImageDto $imageDto, string $idempotencyKey): mixed
     {
         try {
-            $response = Http::withToken($this->apiKey())
-                ->asJson()
+            $response = $this->client(5, 30)
                 ->withHeaders([
                     'Idempotency-Key' => $idempotencyKey,
                 ])
@@ -41,45 +48,73 @@ class APIService
     }
 
     /**
-     * @return array|mixed
-     *
-     * @throws ConnectionException
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
      */
     public function find(string $id): mixed
     {
-        $response = Http::withToken($this->apiKey())
-            ->asJson()
-            ->get($this->url("generations/{$id}"));
+        try {
+            $response = $this->client()
+                ->get($this->url("generations/{$id}"));
+
+        } catch (ConnectionException $exception) {
+            throw new RetryableAPIException(message: $exception->getMessage(), previous: $exception);
+        }
 
         $this->handleError($response);
+
+        if (blank($response->json('id'))) {
+            throw new RetryableAPIException(message: 'Generation id is missing in the response');
+        }
 
         return $response->json();
     }
 
     /**
-     * @return array|mixed
-     *
-     * @throws ConnectionException
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
      */
-    public function all(PaginationDto $paginationDto): mixed
+    public function all(PaginationDto $paginationDto): array
     {
         $queryString = $paginationDto->queryString();
 
-        $response = Http::withToken($this->apiKey())
-            ->asJson()
-            ->get($this->url("generations?{$queryString}"));
+        try {
+            $response = $this->client()
+                ->get($this->url("generations?{$queryString}"));
+
+        } catch (ConnectionException $exception) {
+            throw new RetryableAPIException(message: $exception->getMessage(), previous: $exception);
+        }
 
         $this->handleError($response);
+
+        if (! is_array($response->json('data'))) {
+            throw new RetryableAPIException(message: 'Generation list is missing in the response');
+        }
 
         return $response->json();
     }
 
-    public function price()
+    /**
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
+     */
+    public function price(): array
     {
-        $response = Http::asJson()
-            ->get($this->url('pricing'));
+        try {
+            $response = Http::asJson()
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->get($this->url('pricing'));
+        } catch (ConnectionException $exception) {
+            throw new RetryableAPIException(message: $exception->getMessage(), previous: $exception);
+        }
 
         $this->handleError($response);
+
+        if (blank($response->json('rates')) || blank($response->json('tokens'))) {
+            throw new RetryableAPIException(message: 'Pricing is missing in the response');
+        }
 
         return $response->json();
     }
