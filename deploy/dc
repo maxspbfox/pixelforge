@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# docker compose of the running release: ./dc ps, ./dc logs -f app,
+# ./dc exec app php artisan ...
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+exec docker compose --env-file .env --env-file release.env -f compose.yml "$@"
