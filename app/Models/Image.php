@@ -7,6 +7,7 @@ use App\Enums\Quality;
 use App\Enums\Size;
 use App\Enums\Status;
 use Database\Factories\ImageFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,8 @@ class Image extends Model
 {
     /** @use HasFactory<ImageFactory> */
     use HasFactory;
+
+    public const int STUCK_AFTER_MINUTES = 2;
 
     protected function casts(): array
     {
@@ -58,5 +61,14 @@ class Image extends Model
         $currentStatus = $this->isSubmitFailed() ? Status::PENDING : $this->status;
 
         return $currentStatus->canTransitionTo($nextStatus);
+    }
+
+    public static function stuck(): Builder
+    {
+        return self::query()
+            ->whereNotNull('pixelforge_id')
+            ->whereNotIn('status', Status::finalStatuses())
+            ->where('updated_at', '<', now()->subMinutes(self::STUCK_AFTER_MINUTES))
+            ->orderBy('updated_at');
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
-class GenerateImage implements ShouldQueue, ShouldBeUnique
+class GenerateImage implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -33,9 +33,7 @@ class GenerateImage implements ShouldQueue, ShouldBeUnique
 
     public function __construct(
         protected int $imageId
-    )
-    {
-    }
+    ) {}
 
     public function retryUntil(): DateTime
     {
@@ -54,7 +52,7 @@ class GenerateImage implements ShouldQueue, ShouldBeUnique
     {
         $image = Image::find($this->imageId);
 
-        if (!$image || $image->isSubmitted()) {
+        if (! $image || $image->isSubmitted()) {
             return;
         }
 
