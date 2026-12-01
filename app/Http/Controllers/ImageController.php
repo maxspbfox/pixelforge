@@ -6,6 +6,7 @@ use App\DTO\ImageDto;
 use App\Enums\Quality;
 use App\Enums\Size;
 use App\Http\Requests\StoreImageRequest;
+use App\Http\Resources\ImageResource;
 use App\Jobs\GenerateImage;
 use App\Models\Image;
 use App\Services\APIService;
@@ -21,7 +22,7 @@ class ImageController extends Controller
     public function index()
     {
         return Inertia::render('Images/Index', [
-            'images' => fn () => $this->images(),
+            'images' => fn () => ImageResource::collection($this->images()),
         ]);
     }
 

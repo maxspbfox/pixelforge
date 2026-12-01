@@ -23,6 +23,11 @@ enum Status: string
         ];
     }
 
+    public function isFinal(): bool
+    {
+        return in_array($this, self::finalStatuses(), true);
+    }
+
     public function canTransitionTo(Status $nextStatus): bool
     {
         return $nextStatus->rank() > $this->rank();

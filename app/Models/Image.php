@@ -8,6 +8,7 @@ use App\Enums\Size;
 use App\Enums\Status;
 use Database\Factories\ImageFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,10 @@ class Image extends Model
 {
     /** @use HasFactory<ImageFactory> */
     use HasFactory;
+
+    public const int NANO_PER_DOLLAR = 1_000_000_000;
+
+    public const int PRICE_DECIMALS = 9;
 
     public const int STUCK_AFTER_MINUTES = 2;
 
@@ -81,5 +86,35 @@ class Image extends Model
             ->where('status', Status::PENDING->value)
             ->where('updated_at', '<', now()->subMinutes(self::LOST_AFTER_MINUTES))
             ->orderBy('updated_at');
+    }
+
+    protected function estimatedMinPrice(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->formatPrice($this->estimated_min_price_nano),
+        );
+    }
+
+    protected function estimatedMaxPrice(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->formatPrice($this->estimated_max_price_nano),
+        );
+    }
+
+    protected function userPrice(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->formatPrice($this->user_price_nano),
+        );
+    }
+
+    protected function formatPrice(?int $priceNano): ?string
+    {
+        if ($priceNano === null) {
+            return null;
+        }
+
+        return '$'.bcdiv((string) $priceNano, (string) self::NANO_PER_DOLLAR, self::PRICE_DECIMALS);
     }
 }
