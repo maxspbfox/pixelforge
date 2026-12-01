@@ -9,11 +9,20 @@ use App\Exceptions\NonRetryableApiException;
 use App\Exceptions\RetryableAPIException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
 class APIService
 {
+    public const string PRICES_CACHE_KEY = 'prices';
+
+    public const string LAST_PRICES_CACHE_KEY = 'prices:last';
+
+    public const int PRICES_CACHE_SECONDS = 600;
+
+    public const int LAST_PRICES_CACHE_SECONDS = 60;
+
     protected function client(int $connectionTimeout = 5, int $timeout = 10): PendingRequest
     {
         return Http::withToken($this->apiKey())
@@ -99,12 +108,37 @@ class APIService
      * @throws NonRetryableApiException
      * @throws RetryableAPIException
      */
+    public function cachedPrice(): array
+    {
+        try {
+            return Cache::remember(self::PRICES_CACHE_KEY, self::PRICES_CACHE_SECONDS, function (): array {
+                $prices = $this->price();
+
+                Cache::forever(self::LAST_PRICES_CACHE_KEY, $prices);
+
+                return $prices;
+            });
+        } catch (RetryableAPIException|NonRetryableApiException $exception) {
+            report($exception);
+
+            $prices = Cache::get(self::LAST_PRICES_CACHE_KEY) ?? throw $exception;
+
+            Cache::put(self::PRICES_CACHE_KEY, $prices, self::LAST_PRICES_CACHE_SECONDS);
+
+            return $prices;
+        }
+    }
+
+    /**
+     * @throws NonRetryableApiException
+     * @throws RetryableAPIException
+     */
     public function price(): array
     {
         try {
             $response = Http::asJson()
-                ->connectTimeout(5)
-                ->timeout(10)
+                ->connectTimeout(2)
+                ->timeout(3)
                 ->get($this->url('pricing'));
         } catch (ConnectionException $exception) {
             throw new RetryableAPIException(message: $exception->getMessage(), previous: $exception);

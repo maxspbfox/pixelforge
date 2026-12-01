@@ -13,7 +13,6 @@ use App\Models\Image;
 use App\Services\APIService;
 use App\Services\PriceService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -42,7 +41,7 @@ class ImageController extends Controller
             $request->reference_images ?? [],
         );
 
-        $prices = Cache::remember('prices', 10 * 60, fn () => $apiService->price());
+        $prices = $apiService->cachedPrice();
 
         $estimatePrices = (new PriceService($prices, $imageDto))->estimatePrices();
 
@@ -62,7 +61,7 @@ class ImageController extends Controller
             $request->reference_images ?? [],
         );
 
-        $prices = Cache::remember('prices', 10 * 60, fn () => $apiService->price());
+        $prices = $apiService->cachedPrice();
 
         $estimatePricesNano = (new PriceService($prices, $imageDto))->estimatePricesNano();
 
