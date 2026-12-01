@@ -14,6 +14,7 @@ use DateTime;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class GenerateImage implements ShouldBeUnique, ShouldQueue
@@ -23,6 +24,8 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
     public const int MAX_RELEASE_DELAY = 60;
 
     public const int INTERVAL_BETWEEN_TRIES = 5;
+
+    public const int MAX_OUTAGES = 6;
 
     public function __construct(
         protected int $imageId
@@ -54,6 +57,15 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
         try {
             $response = $client->image($imageDto, $image->uuid);
         } catch (RetryableAPIException $exception) {
+            if ($this->shouldGiveUp($exception)) {
+                $this->markAsFailed(
+                    'Pixelforge is temporarily unavailable. You were not charged, please try again.',
+                    ErrorCode::SUBMIT_FAILED->value,
+                );
+
+                return;
+            }
+
             $this->release($this->releaseDelay($exception));
 
             return;
@@ -66,6 +78,22 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
         $this->storePixelforgeId($response['id']);
 
         $imageService->save($image->id, $response);
+    }
+
+    /**
+     * Outages are counted separately from attempts, because an image may wait for a free slot many times.
+     */
+    protected function shouldGiveUp(RetryableAPIException $exception): bool
+    {
+        if (in_array($exception->getApiCode(), ErrorCode::values(ErrorCode::waitableCodes()), true)) {
+            return false;
+        }
+
+        $key = "generate-image:{$this->imageId}:outages";
+
+        Cache::add($key, 0, $this->uniqueFor());
+
+        return Cache::increment($key) >= self::MAX_OUTAGES;
     }
 
     protected function releaseDelay(RetryableAPIException $exception): int
