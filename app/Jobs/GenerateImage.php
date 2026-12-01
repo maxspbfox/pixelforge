@@ -11,13 +11,21 @@ use App\Models\Image;
 use App\Services\APIService;
 use App\Services\ImageService;
 use DateTime;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
-class GenerateImage implements ShouldQueue
+class GenerateImage implements ShouldQueue, ShouldBeUnique
 {
     use Queueable;
+
+    /**
+     * The number of seconds after which the job's unique lock will be released.
+     *
+     * @var int
+     */
+    public $uniqueFor = 900;
 
     public const int MAX_RELEASE_DELAY = 60;
 
@@ -25,7 +33,9 @@ class GenerateImage implements ShouldQueue
 
     public function __construct(
         protected int $imageId
-    ) {}
+    )
+    {
+    }
 
     public function retryUntil(): DateTime
     {
@@ -44,7 +54,7 @@ class GenerateImage implements ShouldQueue
     {
         $image = Image::find($this->imageId);
 
-        if (! $image || $image->isSubmitted()) {
+        if (!$image || $image->isSubmitted()) {
             return;
         }
 
@@ -99,5 +109,10 @@ class GenerateImage implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         $this->markAsFailed('Service is not available', ErrorCode::SUBMIT_FAILED->value);
+    }
+
+    public function uniqueId(): int
+    {
+        return $this->imageId;
     }
 }
