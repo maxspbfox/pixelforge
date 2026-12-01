@@ -10,6 +10,15 @@
             </FormButton>
         </div>
 
+        <ImageFilters
+            v-if="hasFilters || images.meta.total > 0"
+            :filters="filters"
+            :statuses="statuses"
+            :qualities="qualities"
+            :sizes="sizes"
+            @change="applyFilters"
+        />
+
         <template v-if="images.data.length > 0">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <ImageCard
@@ -23,7 +32,7 @@
         </template>
 
         <p v-else class="rounded-lg border border-dashed border-gray-300 p-12 text-center text-gray-500">
-            You have no images yet.
+            {{ hasFilters ? 'No images match the filters.' : 'You have no images yet.' }}
         </p>
     </div>
 </template>
@@ -32,16 +41,21 @@
 import Layout from "@/layouts/Layout.vue"
 import FormButton from "@/shared/FormButton.vue";
 import ImageCard from "@/shared/ImageCard.vue";
+import ImageFilters from "@/shared/ImageFilters.vue";
 import Pagination from "@/shared/Pagination.vue";
 
-import {usePoll} from "@inertiajs/vue3";
+import {router, usePoll} from "@inertiajs/vue3";
 
 const POLL_INTERVAL = 5000;
 
 export default {
-    components: {FormButton, ImageCard, Pagination},
+    components: {FormButton, ImageCard, ImageFilters, Pagination},
     props: {
         images: Object,
+        filters: Object,
+        statuses: Array,
+        qualities: Array,
+        sizes: Array,
     },
     layout: Layout,
     setup() {
@@ -50,6 +64,9 @@ export default {
         return {startPolling: start, stopPolling: stop};
     },
     computed: {
+        hasFilters() {
+            return Object.values(this.filters).some(Boolean);
+        },
         hasUnfinishedImages() {
             return this.images.data.some(image => !image.is_final);
         },
@@ -63,6 +80,16 @@ export default {
         this.togglePolling();
     },
     methods: {
+        applyFilters(filters) {
+            const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+
+            router.cancelAll({sync: false, prefetch: false});
+            router.get(this.route('images.index'), query, {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['images', 'filters'],
+            });
+        },
         togglePolling() {
             if (this.hasUnfinishedImages) {
                 this.startPolling();

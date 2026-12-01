@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\DTO\ImageDto;
 use App\Enums\Quality;
 use App\Enums\Size;
+use App\Enums\Status;
+use App\Http\Requests\IndexImagesRequest;
 use App\Http\Requests\ShowEstimatePricesRequest;
 use App\Http\Requests\StoreImageRequest;
 use App\Http\Resources\ImageResource;
@@ -12,24 +14,39 @@ use App\Jobs\GenerateImage;
 use App\Models\Image;
 use App\Services\APIService;
 use App\Services\PriceService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ImageController extends Controller
 {
-    public function index()
+    public function index(IndexImagesRequest $request)
     {
+        $filters = $request->filters();
+
         return Inertia::render('Images/Index', [
-            'images' => fn () => ImageResource::collection($this->images()),
+            'images' => fn () => ImageResource::collection($this->images($filters)),
+            'filters' => $filters,
+            'statuses' => Status::cases(),
+            'qualities' => Quality::cases(),
+            'sizes' => Size::cases(),
         ]);
     }
 
-    protected function images()
+    /**
+     * @param  array{status: ?string, quality: ?string, size: ?string}  $filters
+     */
+    protected function images(array $filters): LengthAwarePaginator
     {
         return Image::where('user_id', Auth::id())
+            ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['quality'], fn (Builder $query, string $quality) => $query->where('quality', $quality))
+            ->when($filters['size'], fn (Builder $query, string $size) => $query->where('size', $size))
             ->latest()
-            ->paginate();
+            ->paginate()
+            ->withQueryString();
     }
 
     public function create(APIService $apiService, ShowEstimatePricesRequest $request)

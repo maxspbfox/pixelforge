@@ -174,7 +174,7 @@ import FormError from "@/shared/FormError.vue";
 import FormSelect from "@/shared/FormSelect.vue";
 import FormButton from "@/shared/FormButton.vue";
 import {MEDIUM} from "@/constants/qualities.js";
-import {LANDSCAPE, PORTRAIT, SQUARE} from "@/constants/sizes.js";
+import {SIZE_LABELS, SQUARE} from "@/constants/sizes.js";
 
 import {useForm, router} from "@inertiajs/vue3";
 import debounce from "lodash/debounce.js";
@@ -195,11 +195,7 @@ export default {
             isEstimating: false,
             maxPromptLength: 4000,
             maxReferenceImages: 4,
-            sizeLabels: {
-                [SQUARE]: `Square (${SQUARE})`,
-                [LANDSCAPE]: `Landscape (${LANDSCAPE})`,
-                [PORTRAIT]: `Portrait (${PORTRAIT})`,
-            },
+            sizeLabels: SIZE_LABELS,
             form: useForm({
                 prompt: '',
                 size: SQUARE,
