@@ -1,51 +1,22 @@
 <template>
-    <div class="flex flex-col min-h-screen">
-        <header class="h-20 w-full bg-blue-100  flex items-center justify-between px-6">
-            <div>
-                Hi, {{ user?.name }}
-            </div>
+    <div class="flex min-h-screen flex-col bg-gray-50">
+        <AppHeader/>
 
-            <nav>
-                <form @submit.prevent="submit">
-                    <FormButton type="submit">
-                        Sign Out
-                    </FormButton>
-
-                </form>
-            </nav>
-        </header>
-
-        <main class="bg-gray-100 flex-1 min-w-0">
-            <div class="mx-auto max-w-6xl px-6 py-6">
+        <main class="min-w-0 flex-1">
+            <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
                 <slot/>
             </div>
         </main>
 
-        <footer class="bg-black text-white h-20 flex items-center justify-center">
-            Footer
-        </footer>
+        <AppFooter/>
     </div>
-
-
 </template>
 
 <script>
-import FormButton from "../shared/FormButton.vue";
-import {router, usePage} from "@inertiajs/vue3";
-
+import AppFooter from "@/shared/AppFooter.vue";
+import AppHeader from "@/shared/AppHeader.vue";
 
 export default {
-    components: {FormButton},
-    methods: {
-        submit() {
-            router.delete(this.route('session.destroy'))
-        }
-    },
-    computed: {
-        user() {
-            return usePage().props.auth?.user;
-        }
-    }
-
+    components: {AppFooter, AppHeader},
 }
 </script>

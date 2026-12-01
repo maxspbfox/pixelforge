@@ -3,11 +3,7 @@
         <Head title="Create Image"/>
 
         <div class="flex items-center justify-between gap-4">
-            <h1 class="text-3xl">Create Image</h1>
-
-            <Link :href="route('images.index')" class="text-sky-600 hover:underline">
-                My images
-            </Link>
+            <h1 class="text-2xl font-semibold text-gray-900">Create Image</h1>
         </div>
 
         <form @submit.prevent="submit" class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
@@ -104,7 +100,7 @@
                             @keydown.enter.prevent="addImage"
                         />
 
-                        <FormButton color="gray" :disabled="!newImage" @click="addImage">
+                        <FormButton color="white" :disabled="!newImage" @click="addImage">
                             Add
                         </FormButton>
                     </div>
@@ -161,7 +157,7 @@
                     and failed generations are free.
                 </p>
 
-                <FormButton color="green" type="submit" :disabled="form.processing">
+                <FormButton type="submit" :disabled="form.processing">
                     {{ form.processing ? 'Submitting…' : 'Generate' }}
                 </FormButton>
             </aside>

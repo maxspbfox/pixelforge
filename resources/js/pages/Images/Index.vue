@@ -3,9 +3,9 @@
         <Head title="Images"/>
 
         <div class="flex items-center justify-between gap-4">
-            <h1 class="text-3xl">Images</h1>
+            <h1 class="text-2xl font-semibold text-gray-900">Images</h1>
 
-            <FormButton link color="green" :href="route('images.create')">
+            <FormButton link :href="route('images.create')">
                 Create Image
             </FormButton>
         </div>

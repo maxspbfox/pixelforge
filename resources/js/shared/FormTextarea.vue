@@ -1,7 +1,7 @@
 
 <template>
     <textarea
-        class="block w-full border bg-white border-gray-200 px-3 py-2 text-sm/6 focus-visible:outline-2  focus-visible:outline-sky-500"
+        class="block w-full rounded-md border bg-white border-gray-300 px-3 py-2 text-sm/6 focus-visible:outline-2 focus-visible:outline-sky-500"
         v-bind="{type: 'text', ...$attrs}"
         @input="$emit('update:modelValue', $event.target.value)"
         @focus="$emit('focus', $event)"
