@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\DTO\ImageDto;
 use App\Enums\Quality;
 use App\Enums\Size;
+use App\Http\Requests\ShowEstimatePricesRequest;
 use App\Http\Requests\StoreImageRequest;
 use App\Http\Resources\ImageResource;
 use App\Jobs\GenerateImage;
 use App\Models\Image;
 use App\Services\APIService;
 use App\Services\PriceService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -33,7 +33,7 @@ class ImageController extends Controller
             ->paginate();
     }
 
-    public function create(APIService $apiService, Request $request)
+    public function create(APIService $apiService, ShowEstimatePricesRequest $request)
     {
         $imageDto = new ImageDto(
             $request->prompt ?? '',
@@ -55,12 +55,11 @@ class ImageController extends Controller
 
     public function store(StoreImageRequest $request, APIService $apiService)
     {
-
         $imageDto = new ImageDto(
             $request->prompt,
             $request->size,
             $request->quality,
-            $request->reference_images,
+            $request->reference_images ?? [],
         );
 
         $prices = Cache::remember('prices', 10 * 60, fn () => $apiService->price());

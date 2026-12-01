@@ -27,10 +27,10 @@ class StoreImageRequest extends FormRequest
     {
         return [
             'prompt' => ['required', 'string', 'max:4000'],
-            'size' => ['nullable', Rule::enum(Size::class)],
-            'quality' => ['nullable', Rule::enum(Quality::class)],
-            'reference_images' => ['nullable', 'array'],
-            'reference_images.*' => ['string', 'url'],
+            'size' => ['required', Rule::enum(Size::class)],
+            'quality' => ['required', Rule::enum(Quality::class)],
+            'reference_images' => ['nullable', 'array', 'max:4'],
+            'reference_images.*' => ['string', 'url:http,https'],
         ];
     }
 }
