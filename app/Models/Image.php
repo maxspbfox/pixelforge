@@ -24,8 +24,6 @@ class Image extends Model
 
     public const int STUCK_AFTER_MINUTES = 2;
 
-    public const int LOST_AFTER_MINUTES = 15;
-
     protected function casts(): array
     {
         return [
@@ -79,12 +77,17 @@ class Image extends Model
             ->orderBy('updated_at');
     }
 
+    public static function lostAfterMinutes(): int
+    {
+        return config('pixelforge.submit_retry_minutes') + config('pixelforge.lost_margin_minutes');
+    }
+
     public static function lost(): Builder
     {
         return self::query()
             ->whereNull('pixelforge_id')
             ->where('status', Status::PENDING->value)
-            ->where('updated_at', '<', now()->subMinutes(self::LOST_AFTER_MINUTES))
+            ->where('updated_at', '<', now()->subMinutes(self::lostAfterMinutes()))
             ->orderBy('updated_at');
     }
 

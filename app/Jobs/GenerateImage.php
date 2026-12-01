@@ -20,13 +20,6 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    /**
-     * The number of seconds after which the job's unique lock will be released.
-     *
-     * @var int
-     */
-    public $uniqueFor = 900;
-
     public const int MAX_RELEASE_DELAY = 60;
 
     public const int INTERVAL_BETWEEN_TRIES = 5;
@@ -37,7 +30,7 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
 
     public function retryUntil(): DateTime
     {
-        return now()->plus(minutes: 10);
+        return now()->plus(minutes: config('pixelforge.submit_retry_minutes'));
     }
 
     /**
@@ -61,11 +54,7 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
         try {
             $response = $client->image($imageDto, $image->uuid);
         } catch (RetryableAPIException $exception) {
-            $retryAfter = min(
-                self::MAX_RELEASE_DELAY,
-                $exception->getRetryAfter() ?? $this->attempts() * self::INTERVAL_BETWEEN_TRIES
-            );
-            $this->release($retryAfter);
+            $this->release($this->releaseDelay($exception));
 
             return;
         } catch (NonRetryableApiException $exception) {
@@ -77,6 +66,16 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
         $this->storePixelforgeId($response['id']);
 
         $imageService->save($image->id, $response);
+    }
+
+    protected function releaseDelay(RetryableAPIException $exception): int
+    {
+        $delay = max(
+            $exception->getRetryAfter() ?? 0,
+            $this->attempts() * self::INTERVAL_BETWEEN_TRIES,
+        );
+
+        return min(self::MAX_RELEASE_DELAY, $delay);
     }
 
     protected function storePixelforgeId(string $pixelforgeId): void
@@ -112,5 +111,10 @@ class GenerateImage implements ShouldBeUnique, ShouldQueue
     public function uniqueId(): int
     {
         return $this->imageId;
+    }
+
+    public function uniqueFor(): int
+    {
+        return Image::lostAfterMinutes() * 60;
     }
 }
